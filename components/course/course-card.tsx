@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Link } from '@/i18n/navigation'
 import type { CourseSummary } from '@/lib/server/courses'
+import { CoverImage } from './cover-image'
 
 interface CourseCardProps {
   course: CourseSummary
@@ -13,7 +14,10 @@ export const CourseCard = ({ course }: CourseCardProps) => {
 
   return (
     <article className="bg-card relative flex h-full flex-col overflow-hidden rounded-xl border">
-      <div className="bg-muted aspect-video" aria-hidden />
+      <CoverImage
+        imageKey={course.coverImageKey}
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+      />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-muted-foreground text-sm">
           {t(`categories.${course.category}`)} · {t(`levels.${course.level}`)} ·{' '}

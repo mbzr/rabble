@@ -45,6 +45,8 @@ export const CourseEditorQuery = graphql(`
     studioCourse(id: $id) {
       id
       ...CourseEditorFields
+      ...CoursePublishingFields
+      ...CourseCoverFields
     }
   }
 `)
@@ -74,6 +76,7 @@ export const UpdateCourseMutation = graphql(`
       id
       ...CourseEditorFields
       ...StudioCourseRow
+      ...CoursePublishingFields
     }
   }
 `)
@@ -83,6 +86,55 @@ export const CreateInstructorMutation = graphql(`
     createInstructor(name: $name) {
       id
       name
+    }
+  }
+`)
+
+export const CoursePublishingFieldsFragment = graphql(`
+  fragment CoursePublishingFields on Course {
+    id
+    status
+    enrolmentCount
+    publishBlockers
+  }
+`)
+
+export const SetCourseStatusMutation = graphql(`
+  mutation SetCourseStatus($id: ID!, $status: CourseStatus!) {
+    setCourseStatus(id: $id, status: $status) {
+      id
+      ...CoursePublishingFields
+      ...StudioCourseRow
+    }
+  }
+`)
+
+export const CourseCoverFieldsFragment = graphql(`
+  fragment CourseCoverFields on Course {
+    id
+    coverUrl
+  }
+`)
+
+export const CreateCoverUploadMutation = graphql(`
+  mutation CreateCoverUpload($courseId: ID!, $input: CoverUploadInput!) {
+    createCoverUpload(courseId: $courseId, input: $input) {
+      url
+      key
+      fields {
+        name
+        value
+      }
+    }
+  }
+`)
+
+export const SetCourseCoverMutation = graphql(`
+  mutation SetCourseCover($courseId: ID!, $key: String!) {
+    setCourseCover(courseId: $courseId, key: $key) {
+      id
+      ...CourseCoverFields
+      ...CoursePublishingFields
     }
   }
 `)

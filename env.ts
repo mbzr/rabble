@@ -15,6 +15,8 @@ const schema = z.object({
   EMAIL_FROM: z.string().min(1),
   MUX_SIGNING_KEY: z.string().min(1),
   MUX_PRIVATE_KEY: z.string().min(1),
+  RABBLE_IMGIX_DOMAIN: z.string().min(1),
+  RABBLE_IMGIX_SECURE_TOKEN: z.string().min(1),
 })
 
 const parsed = schema.safeParse(process.env)

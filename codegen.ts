@@ -11,6 +11,7 @@ const config: CodegenConfig = {
       plugins: ['typescript', 'typescript-resolvers'],
       config: {
         useTypeImports: true,
+        enumsAsTypes: true,
         mappers: { Course: '@/lib/server/courses#StudioCourse' },
         enumValues: {
           CourseStatus: {
@@ -32,6 +33,11 @@ const config: CodegenConfig = {
             BEGINNER: 'beginner',
             INTERMEDIATE: 'intermediate',
             ADVANCED: 'advanced',
+          },
+          PublishBlocker: {
+            DESCRIPTION: 'description',
+            COVER: 'cover',
+            LESSONS: 'lessons',
           },
         },
       },

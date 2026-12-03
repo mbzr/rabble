@@ -209,5 +209,29 @@
       "not_found": "That no longer exists. Choose again.",
       "unexpected": "Something went wrong. Try again."
     }
+  },
+  "CoursePublishing": {
+    "title": "Publishing",
+    "checklist": {
+      "DESCRIPTION": "Add a description",
+      "COVER": "Add a cover image",
+      "LESSONS": "Publish at least one lesson"
+    },
+    "done": "done",
+    "todo": "to do",
+    "publish": "Publish",
+    "unpublish": "Move back to draft",
+    "archive": "Archive",
+    "hasLearners": "Learners have started this course, so it can be archived but not moved back to draft.",
+    "failed": "The status couldn't be changed. Try again."
+  },
+  "CoverUpload": {
+    "title": "Cover image",
+    "choose": "Choose an image",
+    "replace": "Replace the image",
+    "hint": "JPEG, PNG or WebP, up to 5 MB. It's cropped to 16:9.",
+    "uploading": "Uploading…",
+    "invalid": "That file isn't a JPEG, PNG or WebP under 5 MB.",
+    "failed": "The upload didn't finish. Try again."
   }
 }

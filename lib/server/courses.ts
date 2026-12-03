@@ -1,10 +1,13 @@
 import 'server-only'
 
+import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
+import { s3 } from './s3'
 import { cacheTag, revalidateTag } from 'next/cache'
 import { and, asc, count, desc, eq, not, sum } from 'drizzle-orm'
 import {
   COURSE_CATEGORIES,
   courseDetailsSchema,
+  type CourseStatus,
   type CatalogFilters,
   type CourseAccess,
   type CourseCategory,
@@ -22,6 +25,8 @@ import { ForbiddenError, NotFoundError, ValidationError } from './errors'
 import { resolveCourseInstructor } from './instructors'
 import { canEditCourse } from './policies'
 import { z } from 'zod'
+import { env } from '@/env'
+import { randomUUID } from 'node:crypto'
 
 export interface CourseSummary {
   id: string
@@ -35,6 +40,7 @@ export interface CourseSummary {
   lessonCount: number
   durationSeconds: number
   instructorName: string
+  coverImageKey: string | null
 }
 
 const RECENT_COURSES_LIMIT = 6
@@ -78,6 +84,7 @@ const selectCourseSummaries = () => {
       instructorName: instructors.name,
       lessonCount: lessonTotals.lessonCount,
       durationSeconds: lessonTotals.durationSeconds,
+      coverImageKey: courses.coverImageKey,
     })
     .from(courses)
     .innerJoin(instructors, eq(instructors.id, courses.instructorId))
@@ -168,6 +175,7 @@ export const getCourseBySlug = async (
       level: courses.level,
       access: courses.access,
       instructorName: instructors.name,
+      coverImageKey: courses.coverImageKey,
     })
     .from(courses)
     .innerJoin(instructors, eq(instructors.id, courses.instructorId))
@@ -255,9 +263,27 @@ const selectStudioCourses = () =>
         enrolments,
         eq(enrolments.courseId, courses.id),
       ),
+      coverImageKey: courses.coverImageKey,
+      publishedAt: courses.publishedAt,
+      publishedLessonCount: db.$count(
+        lessons,
+        and(eq(lessons.courseId, courses.id), eq(lessons.status, 'published')),
+      ),
     })
     .from(courses)
     .innerJoin(instructors, eq(instructors.id, courses.instructorId))
+
+export const PUBLISH_BLOCKERS = ['description', 'cover', 'lessons'] as const
+export type PublishBlocker = (typeof PUBLISH_BLOCKERS)[number]
+
+// what a course still needs before it can be published. Empty means it's ready
+export const getPublishBlockers = (course: StudioCourse): PublishBlocker[] =>
+  PUBLISH_BLOCKERS.filter(
+    (blocker) =>
+      (blocker === 'description' && course.description.trim() === '') ||
+      (blocker === 'cover' && !course.coverImageKey) ||
+      (blocker === 'lessons' && course.publishedLessonCount === 0),
+  )
 
 // the studio dashboard: your courses, or every course for an admin, most recently edited first
 export const listStudioCourses = async () => {
@@ -274,7 +300,7 @@ export const listStudioCourses = async () => {
 
 export type StudioCourse = Awaited<ReturnType<typeof listStudioCourses>>[number]
 
-// A course you may edit. Audit #3: only its owner or an admin
+// editable course only if its owner or an admin
 const loadEditableCourse = async (
   currentUser: CurrentUser,
   courseId: string,
@@ -341,8 +367,8 @@ export const updateCourse = async (courseId: string, input: unknown) => {
   const course = await loadEditableCourse(currentUser, courseId)
   const { instructorId, ...details } = parseCourseDetails(input)
 
-  // published links never break, the slug only changes while the course is a draft
-  if (details.slug !== course.slug && course.status !== 'draft') {
+  // published links never break, the slug is fixed once a course has been public
+  if (details.slug !== course.slug && course.publishedAt !== null) {
     throw new ValidationError({ slug: 'locked' })
   }
 
@@ -363,6 +389,123 @@ export const updateCourse = async (courseId: string, input: unknown) => {
   }
 
   // learners see published courses, so refresh their cached pages now
+  if (course.status === 'published') {
+    revalidateTag('catalog', { expire: 0 })
+    revalidateTag(`course:${courseId}`, { expire: 0 })
+  }
+
+  return loadEditableCourse(currentUser, courseId)
+}
+
+export const setCourseStatus = async (
+  courseId: string,
+  status: CourseStatus,
+) => {
+  const currentUser = await requireUser()
+  const course = await loadEditableCourse(currentUser, courseId)
+
+  if (status === 'published') {
+    const blockers = getPublishBlockers(course)
+    if (blockers.length > 0) {
+      throw new ValidationError(
+        Object.fromEntries(blockers.map((blocker) => [blocker, 'required'])),
+      )
+    }
+  }
+
+  // leaners keep an archived course. Back to draft is only for courses nobody has started
+  if (status === 'draft' && course.enrolmentCount > 0) {
+    throw new ValidationError({ status: 'has_learners' })
+  }
+
+  await db
+    .update(courses)
+    .set({
+      status,
+      // kept from the first publish, so the catalog's "Recently added" order doesnt jump
+      ...(status === 'published' &&
+        !course.publishedAt && { publishedAt: new Date() }),
+    })
+    .where(eq(courses.id, courseId))
+
+  // any change into or out of published changes what learners see
+  if (status === 'published' || course.status === 'published') {
+    revalidateTag('catalog', { expire: 0 })
+    revalidateTag(`course:${courseId}`, { expire: 0 })
+  }
+
+  return loadEditableCourse(currentUser, courseId)
+}
+
+// Zod issues become field errors, for example { size: 'too_big' }
+const parseOrThrow = <T extends z.ZodType>(
+  schema: T,
+  input: unknown,
+): z.infer<T> => {
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) {
+    throw new ValidationError(
+      Object.fromEntries(
+        parsed.error.issues.map((issue) => [issue.path.join('.'), issue.code]),
+      ),
+    )
+  }
+  return parsed.data
+}
+
+const COVER_EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+} as const
+const MAX_COVER_BYTES = 5 * 1024 * 1024
+
+const coverUploadSchema = z.object({
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  size: z.number().int().positive().max(MAX_COVER_BYTES),
+})
+
+// a short-lived S3 form for one key we choose, with the type and size enforced by S3
+export const createCoverUpload = async (courseId: string, input: unknown) => {
+  const currentUser = await requireUser()
+  await loadEditableCourse(currentUser, courseId)
+  const { contentType } = parseOrThrow(coverUploadSchema, input)
+
+  // Never the user's filename
+  const key = `courses/${courseId}/${randomUUID()}.${COVER_EXTENSIONS[contentType]}`
+  const { url, fields } = await createPresignedPost(s3, {
+    Bucket: env.RABBLE_S3_BUCKET,
+    Key: key,
+    Conditions: [
+      ['content-length-range', 1, MAX_COVER_BYTES],
+      ['eq', '$Content-Type', contentType],
+    ],
+    Fields: { 'Content-Type': contentType },
+    Expires: 60,
+  })
+
+  return {
+    url,
+    key,
+    fields: Object.entries(fields).map(([name, value]) => ({ name, value })),
+  }
+}
+
+export const setCourseCover = async (courseId: string, key: string) => {
+  const currentUser = await requireUser()
+  const course = await loadEditableCourse(currentUser, courseId)
+
+  // only a key that this course's upload could have produced
+  const ownKey = new RegExp(
+    `^courses/${courseId}/[0-9a-f-]{36}\\.(jpg|png|webp)$`,
+  )
+  if (!ownKey.test(key)) throw new ValidationError({ key: 'invalid_format' })
+
+  await db
+    .update(courses)
+    .set({ coverImageKey: key })
+    .where(eq(courses.id, courseId))
+
   if (course.status === 'published') {
     revalidateTag('catalog', { expire: 0 })
     revalidateTag(`course:${courseId}`, { expire: 0 })

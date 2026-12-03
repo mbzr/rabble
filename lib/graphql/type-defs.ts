@@ -30,6 +30,12 @@ export const typeDefs = /* GraphQL */ `
     ADVANCED
   }
 
+  enum PublishBlocker {
+    DESCRIPTION
+    COVER
+    LESSONS
+  }
+
   type Instructor {
     id: ID!
     name: String!
@@ -49,6 +55,10 @@ export const typeDefs = /* GraphQL */ `
     lessonCount: Int!
     enrolmentCount: Int!
     updatedAt: String!
+    "What the course still needs before it can be published. Empty means it's ready"
+    publishBlockers: [PublishBlocker!]!
+    "A signed imgix URL, 1280 wide"
+    coverUrl: String
   }
 
   input CourseDetailsInput {
@@ -61,6 +71,23 @@ export const typeDefs = /* GraphQL */ `
     access: CourseAccess!
     "Admins only. Instructors are credited to themselves"
     instructorId: ID
+  }
+
+  type UploadField {
+    name: String!
+    value: String!
+  }
+
+  "A one-time form to send a file straight to S3"
+  type CoverUpload {
+    url: String!
+    key: String!
+    fields: [UploadField!]!
+  }
+
+  input CoverUploadInput {
+    contentType: String!
+    size: Int!
   }
 
   type Query {
@@ -78,5 +105,10 @@ export const typeDefs = /* GraphQL */ `
     updateCourse(id: ID!, input: CourseDetailsInput!): Course!
     "An instructor without an account. Admins only"
     createInstructor(name: String!): Instructor!
+    "Publish, archive, or move back to draft"
+    setCourseStatus(id: ID!, status: CourseStatus!): Course!
+    createCoverUpload(courseId: ID!, input: CoverUploadInput!): CoverUpload!
+    "Saves an uploaded cover on the course"
+    setCourseCover(courseId: ID!, key: String!): Course!
   }
 `
