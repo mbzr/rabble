@@ -12,7 +12,10 @@ const config: CodegenConfig = {
       config: {
         useTypeImports: true,
         enumsAsTypes: true,
-        mappers: { Course: '@/lib/server/courses#StudioCourse' },
+        mappers: {
+          Course: '@/lib/server/courses#StudioCourse',
+          Lesson: '@/lib/server/lessons#StudioLesson',
+        },
         enumValues: {
           CourseStatus: {
             DRAFT: 'draft',
@@ -38,6 +41,17 @@ const config: CodegenConfig = {
             DESCRIPTION: 'description',
             COVER: 'cover',
             LESSONS: 'lessons',
+          },
+          LessonStatus: {
+            DRAFT: 'draft',
+            PUBLISHED: 'published',
+            ARCHIVED: 'archived',
+          },
+          VideoStatus: {
+            WAITING_FOR_UPLOAD: 'waiting_for_upload',
+            PROCESSING: 'processing',
+            READY: 'ready',
+            ERRORED: 'errored',
           },
         },
       },

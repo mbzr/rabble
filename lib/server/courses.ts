@@ -27,6 +27,7 @@ import { canEditCourse } from './policies'
 import { z } from 'zod'
 import { env } from '@/env'
 import { randomUUID } from 'node:crypto'
+import { isUniqueViolation, parseOrThrow } from './validation'
 
 export interface CourseSummary {
   id: string
@@ -301,7 +302,7 @@ export const listStudioCourses = async () => {
 export type StudioCourse = Awaited<ReturnType<typeof listStudioCourses>>[number]
 
 // editable course only if its owner or an admin
-const loadEditableCourse = async (
+export const loadEditableCourse = async (
   currentUser: CurrentUser,
   courseId: string,
 ) => {
@@ -330,11 +331,6 @@ const parseCourseDetails = (input: unknown) => {
   }
   return parsed.data
 }
-
-// postgres reports a duplicate slug as a unique violation, code 23505
-const isUniqueViolation = (error: unknown) =>
-  error instanceof Error &&
-  (error.cause as { code?: string } | undefined)?.code === '23505'
 
 // only instructors and admins create courses. Every new course starts as a draft
 export const createCourse = async (input: unknown) => {
@@ -437,22 +433,6 @@ export const setCourseStatus = async (
   return loadEditableCourse(currentUser, courseId)
 }
 
-// Zod issues become field errors, for example { size: 'too_big' }
-const parseOrThrow = <T extends z.ZodType>(
-  schema: T,
-  input: unknown,
-): z.infer<T> => {
-  const parsed = schema.safeParse(input)
-  if (!parsed.success) {
-    throw new ValidationError(
-      Object.fromEntries(
-        parsed.error.issues.map((issue) => [issue.path.join('.'), issue.code]),
-      ),
-    )
-  }
-  return parsed.data
-}
-
 const COVER_EXTENSIONS = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -512,4 +492,10 @@ export const setCourseCover = async (courseId: string, key: string) => {
   }
 
   return loadEditableCourse(currentUser, courseId)
+}
+
+// learners see published courses, so refresh their cached pages now
+export const refreshPublicCourse = (courseId: string) => {
+  revalidateTag('catalog', { expire: 0 })
+  revalidateTag(`course:${courseId}`, { expire: 0 })
 }

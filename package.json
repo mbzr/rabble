@@ -32,6 +32,7 @@
     "@aws-sdk/s3-presigned-post": "^3.1184.0",
     "@base-ui/react": "^1.9.0",
     "@better-auth/drizzle-adapter": "^1.7.15",
+    "@dnd-kit/react": "^0.5.3",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@graphql-yoga/plugin-csrf-prevention": "^4.1.1",
     "@graphql-yoga/plugin-disable-introspection": "^3.1.1",

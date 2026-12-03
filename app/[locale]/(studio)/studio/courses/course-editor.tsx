@@ -6,8 +6,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CourseEditorQuery } from '../queries'
 import { CourseForm } from './course-form'
-import { CoursePublishing } from '@/studio/courses/course-publishing'
-import { CoverUpload } from '@/studio/courses/cover-upload'
+import { CoursePublishing } from './course-publishing'
+import { CoverUpload } from './cover-upload'
+import { CourseLessons } from '@/app/[locale]/(studio)/studio/courses/course-lessons'
 
 interface CourseEditorProps {
   courseId: string
@@ -35,6 +36,7 @@ export const CourseEditor = ({ courseId, isAdmin }: CourseEditorProps) => {
     <div className="flex flex-col gap-8">
       <CourseForm isAdmin={isAdmin} course={data.studioCourse} />
       <CoverUpload course={data.studioCourse} />
+      <CourseLessons course={data.studioCourse} />
       <CoursePublishing course={data.studioCourse} />
     </div>
   )

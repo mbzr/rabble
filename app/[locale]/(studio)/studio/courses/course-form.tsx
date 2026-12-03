@@ -1,6 +1,5 @@
 'use client'
 
-import { CombinedGraphQLErrors } from '@apollo/client'
 import { useMutation } from '@apollo/client/react'
 import { useTranslations } from 'next-intl'
 import { type SubmitEvent, useState } from 'react'
@@ -32,34 +31,13 @@ import {
   UpdateCourseMutation,
 } from '../queries'
 import { InstructorPicker } from './instructor-picker'
-
-// the codes the server sends in fieldErrors. Anything else shows a general message
-const ERROR_CODES = [
-  'too_small',
-  'too_big',
-  'invalid_format',
-  'invalid_value',
-  'taken',
-  'locked',
-  'required',
-  'not_found',
-] as const
-type ErrorCode = (typeof ERROR_CODES)[number] | 'unexpected'
-
-const toErrorCodes = (fieldErrors: unknown): Record<string, ErrorCode> =>
-  Object.fromEntries(
-    Object.entries(fieldErrors ?? {}).map(([field, code]) => [
-      field,
-      ERROR_CODES.find((known) => known === code) ?? 'unexpected',
-    ]),
-  )
+import { type ErrorCode, toFieldErrors } from '../field-errors'
 
 // 'photo-video' in the database is PHOTO_VIDEO in GraphQL
 const toEnum = (value: string) => value.toUpperCase().replaceAll('-', '_')
 
 interface CourseFormProps {
   isAdmin: boolean
-  // left out on the new course page
   course?: FragmentType<typeof CourseEditorFieldsFragment>
 }
 
@@ -112,10 +90,7 @@ export const CourseForm = ({ isAdmin, course: courseRef }: CourseFormProps) => {
           router.push(`/studio/courses/${result.data.createCourse.id}`)
       }
     } catch (error) {
-      const sent = CombinedGraphQLErrors.is(error)
-        ? error.errors[0]?.extensions?.fieldErrors
-        : undefined
-      setFieldErrors(sent ? toErrorCodes(sent) : { form: 'unexpected' })
+      setFieldErrors(toFieldErrors(error))
     }
   }
 

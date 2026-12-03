@@ -17,7 +17,7 @@ type Documents = {
     "\n  fragment StudioCourseRow on Course {\n    id\n    title\n    status\n    access\n    lessonCount\n    enrolmentCount\n    updatedAt\n  }\n": typeof types.StudioCourseRowFragmentDoc,
     "\n  query StudioCourses {\n    studioCourses {\n      id\n      ...StudioCourseRow\n    }\n  }\n": typeof types.StudioCoursesDocument,
     "\n  fragment CourseEditorFields on Course {\n    id\n    slug\n    title\n    description\n    category\n    language\n    level\n    access\n    status\n    instructor {\n      id\n      name\n    }\n  }\n": typeof types.CourseEditorFieldsFragmentDoc,
-    "\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n    }\n  }\n": typeof types.CourseEditorDocument,
+    "\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n      ...CourseLessonsFields\n    }\n  }\n": typeof types.CourseEditorDocument,
     "\n  query Instructors {\n    instructors {\n      id\n      name\n    }\n  }\n": typeof types.InstructorsDocument,
     "\n  mutation CreateCourse($input: CourseDetailsInput!) {\n    createCourse(input: $input) {\n      id\n      ...CourseEditorFields\n      ...StudioCourseRow\n    }\n  }\n": typeof types.CreateCourseDocument,
     "\n  mutation UpdateCourse($id: ID!, $input: CourseDetailsInput!) {\n    updateCourse(id: $id, input: $input) {\n      id\n      ...CourseEditorFields\n      ...StudioCourseRow\n      ...CoursePublishingFields\n    }\n  }\n": typeof types.UpdateCourseDocument,
@@ -27,12 +27,22 @@ type Documents = {
     "\n  fragment CourseCoverFields on Course {\n    id\n    coverUrl\n  }\n": typeof types.CourseCoverFieldsFragmentDoc,
     "\n  mutation CreateCoverUpload($courseId: ID!, $input: CoverUploadInput!) {\n    createCoverUpload(courseId: $courseId, input: $input) {\n      url\n      key\n      fields {\n        name\n        value\n      }\n    }\n  }\n": typeof types.CreateCoverUploadDocument,
     "\n  mutation SetCourseCover($courseId: ID!, $key: String!) {\n    setCourseCover(courseId: $courseId, key: $key) {\n      id\n      ...CourseCoverFields\n      ...CoursePublishingFields\n    }\n  }\n": typeof types.SetCourseCoverDocument,
+    "\n  fragment LessonRow on Lesson {\n    id\n    title\n    status\n    videoStatus\n    durationSeconds\n    isFreePreview\n  }\n": typeof types.LessonRowFragmentDoc,
+    "\n  fragment CourseLessonsFields on Course {\n    id\n    lessons {\n      id\n      ...LessonRow\n    }\n  }\n": typeof types.CourseLessonsFieldsFragmentDoc,
+    "\n  fragment LessonEditorFields on Lesson {\n    id\n    slug\n    title\n    description\n    isFreePreview\n    status\n  }\n": typeof types.LessonEditorFieldsFragmentDoc,
+    "\n  fragment LessonPublishingFields on Lesson {\n    id\n    status\n    videoStatus\n    hasLearners\n  }\n": typeof types.LessonPublishingFieldsFragmentDoc,
+    "\n  query LessonEditor($id: ID!) {\n    studioLesson(id: $id) {\n      id\n      courseId\n      ...LessonEditorFields\n      ...LessonPublishingFields\n    }\n  }\n": typeof types.LessonEditorDocument,
+    "\n  mutation CreateLesson($courseId: ID!, $input: LessonDetailsInput!) {\n    createLesson(courseId: $courseId, input: $input) {\n      id\n    }\n  }\n": typeof types.CreateLessonDocument,
+    "\n  mutation UpdateLesson($id: ID!, $input: LessonDetailsInput!) {\n    updateLesson(id: $id, input: $input) {\n      id\n      ...LessonEditorFields\n      ...LessonRow\n    }\n  }\n": typeof types.UpdateLessonDocument,
+    "\n  mutation SetLessonStatus($id: ID!, $status: LessonStatus!) {\n    setLessonStatus(id: $id, status: $status) {\n      id\n      ...LessonEditorFields\n      ...LessonPublishingFields\n      ...LessonRow\n    }\n  }\n": typeof types.SetLessonStatusDocument,
+    "\n  mutation DeleteLesson($id: ID!) {\n    deleteLesson(id: $id)\n  }\n": typeof types.DeleteLessonDocument,
+    "\n  mutation ReorderLessons($courseId: ID!, $lessonIds: [ID!]!) {\n    reorderLessons(courseId: $courseId, lessonIds: $lessonIds) {\n      id\n      ...CourseLessonsFields\n    }\n  }\n": typeof types.ReorderLessonsDocument,
 };
 const documents: Documents = {
     "\n  fragment StudioCourseRow on Course {\n    id\n    title\n    status\n    access\n    lessonCount\n    enrolmentCount\n    updatedAt\n  }\n": types.StudioCourseRowFragmentDoc,
     "\n  query StudioCourses {\n    studioCourses {\n      id\n      ...StudioCourseRow\n    }\n  }\n": types.StudioCoursesDocument,
     "\n  fragment CourseEditorFields on Course {\n    id\n    slug\n    title\n    description\n    category\n    language\n    level\n    access\n    status\n    instructor {\n      id\n      name\n    }\n  }\n": types.CourseEditorFieldsFragmentDoc,
-    "\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n    }\n  }\n": types.CourseEditorDocument,
+    "\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n      ...CourseLessonsFields\n    }\n  }\n": types.CourseEditorDocument,
     "\n  query Instructors {\n    instructors {\n      id\n      name\n    }\n  }\n": types.InstructorsDocument,
     "\n  mutation CreateCourse($input: CourseDetailsInput!) {\n    createCourse(input: $input) {\n      id\n      ...CourseEditorFields\n      ...StudioCourseRow\n    }\n  }\n": types.CreateCourseDocument,
     "\n  mutation UpdateCourse($id: ID!, $input: CourseDetailsInput!) {\n    updateCourse(id: $id, input: $input) {\n      id\n      ...CourseEditorFields\n      ...StudioCourseRow\n      ...CoursePublishingFields\n    }\n  }\n": types.UpdateCourseDocument,
@@ -42,6 +52,16 @@ const documents: Documents = {
     "\n  fragment CourseCoverFields on Course {\n    id\n    coverUrl\n  }\n": types.CourseCoverFieldsFragmentDoc,
     "\n  mutation CreateCoverUpload($courseId: ID!, $input: CoverUploadInput!) {\n    createCoverUpload(courseId: $courseId, input: $input) {\n      url\n      key\n      fields {\n        name\n        value\n      }\n    }\n  }\n": types.CreateCoverUploadDocument,
     "\n  mutation SetCourseCover($courseId: ID!, $key: String!) {\n    setCourseCover(courseId: $courseId, key: $key) {\n      id\n      ...CourseCoverFields\n      ...CoursePublishingFields\n    }\n  }\n": types.SetCourseCoverDocument,
+    "\n  fragment LessonRow on Lesson {\n    id\n    title\n    status\n    videoStatus\n    durationSeconds\n    isFreePreview\n  }\n": types.LessonRowFragmentDoc,
+    "\n  fragment CourseLessonsFields on Course {\n    id\n    lessons {\n      id\n      ...LessonRow\n    }\n  }\n": types.CourseLessonsFieldsFragmentDoc,
+    "\n  fragment LessonEditorFields on Lesson {\n    id\n    slug\n    title\n    description\n    isFreePreview\n    status\n  }\n": types.LessonEditorFieldsFragmentDoc,
+    "\n  fragment LessonPublishingFields on Lesson {\n    id\n    status\n    videoStatus\n    hasLearners\n  }\n": types.LessonPublishingFieldsFragmentDoc,
+    "\n  query LessonEditor($id: ID!) {\n    studioLesson(id: $id) {\n      id\n      courseId\n      ...LessonEditorFields\n      ...LessonPublishingFields\n    }\n  }\n": types.LessonEditorDocument,
+    "\n  mutation CreateLesson($courseId: ID!, $input: LessonDetailsInput!) {\n    createLesson(courseId: $courseId, input: $input) {\n      id\n    }\n  }\n": types.CreateLessonDocument,
+    "\n  mutation UpdateLesson($id: ID!, $input: LessonDetailsInput!) {\n    updateLesson(id: $id, input: $input) {\n      id\n      ...LessonEditorFields\n      ...LessonRow\n    }\n  }\n": types.UpdateLessonDocument,
+    "\n  mutation SetLessonStatus($id: ID!, $status: LessonStatus!) {\n    setLessonStatus(id: $id, status: $status) {\n      id\n      ...LessonEditorFields\n      ...LessonPublishingFields\n      ...LessonRow\n    }\n  }\n": types.SetLessonStatusDocument,
+    "\n  mutation DeleteLesson($id: ID!) {\n    deleteLesson(id: $id)\n  }\n": types.DeleteLessonDocument,
+    "\n  mutation ReorderLessons($courseId: ID!, $lessonIds: [ID!]!) {\n    reorderLessons(courseId: $courseId, lessonIds: $lessonIds) {\n      id\n      ...CourseLessonsFields\n    }\n  }\n": types.ReorderLessonsDocument,
 };
 
 /**
@@ -73,7 +93,7 @@ export function graphql(source: "\n  fragment CourseEditorFields on Course {\n  
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n    }\n  }\n"): (typeof documents)["\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n    }\n  }\n"];
+export function graphql(source: "\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n      ...CourseLessonsFields\n    }\n  }\n"): (typeof documents)["\n  query CourseEditor($id: ID!) {\n    studioCourse(id: $id) {\n      id\n      ...CourseEditorFields\n      ...CoursePublishingFields\n      ...CourseCoverFields\n      ...CourseLessonsFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -110,6 +130,46 @@ export function graphql(source: "\n  mutation CreateCoverUpload($courseId: ID!, 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetCourseCover($courseId: ID!, $key: String!) {\n    setCourseCover(courseId: $courseId, key: $key) {\n      id\n      ...CourseCoverFields\n      ...CoursePublishingFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetCourseCover($courseId: ID!, $key: String!) {\n    setCourseCover(courseId: $courseId, key: $key) {\n      id\n      ...CourseCoverFields\n      ...CoursePublishingFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment LessonRow on Lesson {\n    id\n    title\n    status\n    videoStatus\n    durationSeconds\n    isFreePreview\n  }\n"): (typeof documents)["\n  fragment LessonRow on Lesson {\n    id\n    title\n    status\n    videoStatus\n    durationSeconds\n    isFreePreview\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CourseLessonsFields on Course {\n    id\n    lessons {\n      id\n      ...LessonRow\n    }\n  }\n"): (typeof documents)["\n  fragment CourseLessonsFields on Course {\n    id\n    lessons {\n      id\n      ...LessonRow\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment LessonEditorFields on Lesson {\n    id\n    slug\n    title\n    description\n    isFreePreview\n    status\n  }\n"): (typeof documents)["\n  fragment LessonEditorFields on Lesson {\n    id\n    slug\n    title\n    description\n    isFreePreview\n    status\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment LessonPublishingFields on Lesson {\n    id\n    status\n    videoStatus\n    hasLearners\n  }\n"): (typeof documents)["\n  fragment LessonPublishingFields on Lesson {\n    id\n    status\n    videoStatus\n    hasLearners\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LessonEditor($id: ID!) {\n    studioLesson(id: $id) {\n      id\n      courseId\n      ...LessonEditorFields\n      ...LessonPublishingFields\n    }\n  }\n"): (typeof documents)["\n  query LessonEditor($id: ID!) {\n    studioLesson(id: $id) {\n      id\n      courseId\n      ...LessonEditorFields\n      ...LessonPublishingFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateLesson($courseId: ID!, $input: LessonDetailsInput!) {\n    createLesson(courseId: $courseId, input: $input) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation CreateLesson($courseId: ID!, $input: LessonDetailsInput!) {\n    createLesson(courseId: $courseId, input: $input) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateLesson($id: ID!, $input: LessonDetailsInput!) {\n    updateLesson(id: $id, input: $input) {\n      id\n      ...LessonEditorFields\n      ...LessonRow\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateLesson($id: ID!, $input: LessonDetailsInput!) {\n    updateLesson(id: $id, input: $input) {\n      id\n      ...LessonEditorFields\n      ...LessonRow\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetLessonStatus($id: ID!, $status: LessonStatus!) {\n    setLessonStatus(id: $id, status: $status) {\n      id\n      ...LessonEditorFields\n      ...LessonPublishingFields\n      ...LessonRow\n    }\n  }\n"): (typeof documents)["\n  mutation SetLessonStatus($id: ID!, $status: LessonStatus!) {\n    setLessonStatus(id: $id, status: $status) {\n      id\n      ...LessonEditorFields\n      ...LessonPublishingFields\n      ...LessonRow\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteLesson($id: ID!) {\n    deleteLesson(id: $id)\n  }\n"): (typeof documents)["\n  mutation DeleteLesson($id: ID!) {\n    deleteLesson(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ReorderLessons($courseId: ID!, $lessonIds: [ID!]!) {\n    reorderLessons(courseId: $courseId, lessonIds: $lessonIds) {\n      id\n      ...CourseLessonsFields\n    }\n  }\n"): (typeof documents)["\n  mutation ReorderLessons($courseId: ID!, $lessonIds: [ID!]!) {\n    reorderLessons(courseId: $courseId, lessonIds: $lessonIds) {\n      id\n      ...CourseLessonsFields\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

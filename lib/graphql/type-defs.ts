@@ -59,6 +59,7 @@ export const typeDefs = /* GraphQL */ `
     publishBlockers: [PublishBlocker!]!
     "A signed imgix URL, 1280 wide"
     coverUrl: String
+    lessons: [Lesson!]!
   }
 
   input CourseDetailsInput {
@@ -90,6 +91,42 @@ export const typeDefs = /* GraphQL */ `
     size: Int!
   }
 
+  enum LessonStatus {
+    DRAFT
+    PUBLISHED
+    ARCHIVED
+  }
+
+  enum VideoStatus {
+    WAITING_FOR_UPLOAD
+    PROCESSING
+    READY
+    ERRORED
+  }
+
+  type Lesson {
+    id: ID!
+    courseId: ID!
+    slug: String!
+    title: String!
+    description: String!
+    position: Int!
+    isFreePreview: Boolean!
+    status: LessonStatus!
+    "Null until a video is uploaded"
+    videoStatus: VideoStatus
+    durationSeconds: Int
+    "Learners have progress on it, so it can't be deleted or moved back to draft"
+    hasLearners: Boolean!
+  }
+
+  input LessonDetailsInput {
+    title: String!
+    slug: String!
+    description: String!
+    isFreePreview: Boolean!
+  }
+
   type Query {
     "Courses you can edit: your own, or every course for an admin"
     studioCourses: [Course!]!
@@ -97,6 +134,7 @@ export const typeDefs = /* GraphQL */ `
     studioCourse(id: ID!): Course!
     "Everyone you can credit on a course. Admins only"
     instructors: [Instructor!]!
+    studioLesson(id: ID!): Lesson!
   }
 
   type Mutation {
@@ -110,5 +148,12 @@ export const typeDefs = /* GraphQL */ `
     createCoverUpload(courseId: ID!, input: CoverUploadInput!): CoverUpload!
     "Saves an uploaded cover on the course"
     setCourseCover(courseId: ID!, key: String!): Course!
+    createLesson(courseId: ID!, input: LessonDetailsInput!): Lesson!
+    updateLesson(id: ID!, input: LessonDetailsInput!): Lesson!
+    setLessonStatus(id: ID!, status: LessonStatus!): Lesson!
+    "Returns the deleted lesson's id"
+    deleteLesson(id: ID!): ID!
+    "Every lesson of the course, in the new order"
+    reorderLessons(courseId: ID!, lessonIds: [ID!]!): Course!
   }
 `

@@ -207,11 +207,14 @@
       "too_big": "This is too long.",
       "invalid_format": "Use lowercase letters, numbers and hyphens.",
       "invalid_value": "Choose one of the options.",
-      "taken": "Another course already uses this.",
+      "taken": "This is already in use. Try another..",
       "locked": "This can't change after publishing.",
       "required": "Choose one.",
       "not_found": "That no longer exists. Choose again.",
-      "unexpected": "Something went wrong. Try again."
+      "unexpected": "Something went wrong. Try again.",
+      "not_ready": "Upload a video and wait until it's ready first.",
+      "not_draft": "Only drafts can be deleted. Archive it instead.",
+      "has_learners": "Learners have already started this. Archive it instead."
     }
   },
   "CoursePublishing": {
@@ -237,5 +240,53 @@
     "uploading": "Uploading…",
     "invalid": "That file isn't a JPEG, PNG or WebP under 5 MB.",
     "failed": "The upload didn't finish. Try again."
+  },
+  "CourseLessons": {
+    "title": "Lessons",
+    "add": "Add a lesson",
+    "empty": "No lessons yet. Add the first one.",
+    "drag": "Drag to reorder {title}",
+    "moveUp": "Move {title} up",
+    "moveDown": "Move {title} down",
+    "freePreview": "Free preview",
+    "video": {
+      "NONE": "No video",
+      "WAITING_FOR_UPLOAD": "Waiting for upload",
+      "PROCESSING": "Processing",
+      "READY": "Video ready",
+      "ERRORED": "Video failed"
+    },
+    "reorderFailed": "The new order couldn't be saved. Try again."
+  },
+  "LessonForm": {
+    "newTitle": "New lesson",
+    "editTitle": "Edit lesson",
+    "backToCourse": "Back to the course",
+    "title": "Title",
+    "slug": "Web address",
+    "slugHint": "Lowercase letters, numbers and hyphens. Used in the lesson's link.",
+    "slugLocked": "The address can't change after publishing, so existing links keep working.",
+    "description": "Description",
+    "freePreview": "Free preview",
+    "freePreviewHint": "Anyone can watch it, even in a Premium course.",
+    "create": "Create lesson",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "loadError": "This lesson couldn't be loaded."
+  },
+  "LessonPublishing": {
+    "title": "Publishing",
+    "video": "Video: {status}",
+    "needsVideo": "Upload a video first. The lesson can be published once it's ready.",
+    "hasLearners": "Learners have watched this lesson, so it can be archived but not moved back to draft or deleted.",
+    "publish": "Publish",
+    "unpublish": "Move back to draft",
+    "archive": "Archive",
+    "delete": "Delete",
+    "deleteTitle": "Delete this lesson?",
+    "deleteBody": "It's removed for good. This can't be undone.",
+    "cancel": "Cancel",
+    "failed": "That didn't work. Try again."
   }
 }

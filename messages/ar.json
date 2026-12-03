@@ -207,7 +207,10 @@
       "locked": "This can't change after publishing.",
       "required": "Choose one.",
       "not_found": "That no longer exists. Choose again.",
-      "unexpected": "Something went wrong. Try again."
+      "unexpected": "Something went wrong. Try again.",
+      "not_ready": "Upload a video and wait until it's ready first.",
+      "not_draft": "Only drafts can be deleted. Archive it instead.",
+      "has_learners": "Learners have already started this. Archive it instead."
     }
   },
   "CoursePublishing": {

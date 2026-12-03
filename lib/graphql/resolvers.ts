@@ -11,12 +11,22 @@ import {
 import { createInstructor, listInstructors } from '@/lib/server/instructors'
 import type { Resolvers } from './generated/resolvers'
 import { coverUrl } from '../server/images'
+import {
+  createLesson,
+  deleteLesson,
+  getStudioLesson,
+  listCourseLessons,
+  reorderLessons,
+  setLessonStatus,
+  updateLesson,
+} from '../server/lessons'
 
 export const resolvers: Resolvers = {
   Query: {
     studioCourses: () => listStudioCourses(),
     studioCourse: (_parent, { id }) => getStudioCourse(id),
     instructors: () => listInstructors(),
+    studioLesson: (_parent, { id }) => getStudioLesson(id),
   },
   Mutation: {
     createCourse: (_parent, { input }) => createCourse(input),
@@ -27,6 +37,13 @@ export const resolvers: Resolvers = {
       createCoverUpload(courseId, input),
     setCourseCover: (_parent, { courseId, key }) =>
       setCourseCover(courseId, key),
+    createLesson: (_parent, { courseId, input }) =>
+      createLesson(courseId, input),
+    updateLesson: (_parent, { id, input }) => updateLesson(id, input),
+    setLessonStatus: (_parent, { id, status }) => setLessonStatus(id, status),
+    deleteLesson: (_parent, { id }) => deleteLesson(id),
+    reorderLessons: (_parent, { courseId, lessonIds }) =>
+      reorderLessons(courseId, lessonIds),
   },
   Course: {
     updatedAt: (course) => course.updatedAt.toISOString(),
@@ -37,6 +54,21 @@ export const resolvers: Resolvers = {
     publishBlockers: (course) => getPublishBlockers(course),
     coverUrl: (course) =>
       course.coverImageKey ? coverUrl(course.coverImageKey) : null,
+    lessons: (course) => listCourseLessons(course.id),
+  },
+  Lesson: {
+    hasLearners: (lesson) => lesson.progressCount > 0,
+  },
+  LessonStatus: {
+    DRAFT: 'draft',
+    PUBLISHED: 'published',
+    ARCHIVED: 'archived',
+  },
+  VideoStatus: {
+    WAITING_FOR_UPLOAD: 'waiting_for_upload',
+    PROCESSING: 'processing',
+    READY: 'ready',
+    ERRORED: 'errored',
   },
   PublishBlocker: {
     DESCRIPTION: 'description',

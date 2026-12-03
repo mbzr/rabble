@@ -46,3 +46,12 @@ export const courseDetailsSchema = z.object({
 })
 
 export type CourseDetailsInput = z.infer<typeof courseDetailsSchema>
+
+export const lessonDetailsSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  slug: z.string().trim().min(3).max(80).regex(SLUG_PATTERN),
+  description: z.string().trim().max(2000),
+  isFreePreview: z.boolean(),
+})
+
+export type LessonDetailsInput = z.infer<typeof lessonDetailsSchema>

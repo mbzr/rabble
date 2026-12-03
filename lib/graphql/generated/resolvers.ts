@@ -1,5 +1,6 @@
 import type { GraphQLResolveInfo } from 'graphql';
 import type { StudioCourse } from '@/lib/server/courses';
+import type { StudioLesson } from '@/lib/server/lessons';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
@@ -24,6 +25,7 @@ export type Course = {
   instructor: Instructor;
   language: CourseLanguage;
   lessonCount: Scalars['Int']['output'];
+  lessons: Array<Lesson>;
   level: CourseLevel;
   /** What the course still needs before it can be published. Empty means it's ready */
   publishBlockers: Array<PublishBlocker>;
@@ -90,6 +92,35 @@ export type Instructor = {
   name: Scalars['String']['output'];
 };
 
+export type Lesson = {
+  __typename?: 'Lesson';
+  courseId: Scalars['ID']['output'];
+  description: Scalars['String']['output'];
+  durationSeconds?: Maybe<Scalars['Int']['output']>;
+  /** Learners have progress on it, so it can't be deleted or moved back to draft */
+  hasLearners: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  isFreePreview: Scalars['Boolean']['output'];
+  position: Scalars['Int']['output'];
+  slug: Scalars['String']['output'];
+  status: LessonStatus;
+  title: Scalars['String']['output'];
+  /** Null until a video is uploaded */
+  videoStatus?: Maybe<VideoStatus>;
+};
+
+export type LessonDetailsInput = {
+  description: Scalars['String']['input'];
+  isFreePreview: Scalars['Boolean']['input'];
+  slug: Scalars['String']['input'];
+  title: Scalars['String']['input'];
+};
+
+export type LessonStatus =
+  | 'archived'
+  | 'draft'
+  | 'published';
+
 export type Mutation = {
   __typename?: 'Mutation';
   /** Creates a draft course */
@@ -97,11 +128,18 @@ export type Mutation = {
   createCoverUpload: CoverUpload;
   /** An instructor without an account. Admins only */
   createInstructor: Instructor;
+  createLesson: Lesson;
+  /** Returns the deleted lesson's id */
+  deleteLesson: Scalars['ID']['output'];
+  /** Every lesson of the course, in the new order */
+  reorderLessons: Course;
   /** Saves an uploaded cover on the course */
   setCourseCover: Course;
   /** Publish, archive, or move back to draft */
   setCourseStatus: Course;
+  setLessonStatus: Lesson;
   updateCourse: Course;
+  updateLesson: Lesson;
 };
 
 
@@ -121,6 +159,23 @@ export type MutationCreateInstructorArgs = {
 };
 
 
+export type MutationCreateLessonArgs = {
+  courseId: Scalars['ID']['input'];
+  input: LessonDetailsInput;
+};
+
+
+export type MutationDeleteLessonArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationReorderLessonsArgs = {
+  courseId: Scalars['ID']['input'];
+  lessonIds: Array<Scalars['ID']['input']>;
+};
+
+
 export type MutationSetCourseCoverArgs = {
   courseId: Scalars['ID']['input'];
   key: Scalars['String']['input'];
@@ -133,9 +188,21 @@ export type MutationSetCourseStatusArgs = {
 };
 
 
+export type MutationSetLessonStatusArgs = {
+  id: Scalars['ID']['input'];
+  status: LessonStatus;
+};
+
+
 export type MutationUpdateCourseArgs = {
   id: Scalars['ID']['input'];
   input: CourseDetailsInput;
+};
+
+
+export type MutationUpdateLessonArgs = {
+  id: Scalars['ID']['input'];
+  input: LessonDetailsInput;
 };
 
 export type PublishBlocker =
@@ -151,10 +218,16 @@ export type Query = {
   studioCourse: Course;
   /** Courses you can edit: your own, or every course for an admin */
   studioCourses: Array<Course>;
+  studioLesson: Lesson;
 };
 
 
 export type QueryStudioCourseArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryStudioLessonArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -163,6 +236,12 @@ export type UploadField = {
   name: Scalars['String']['output'];
   value: Scalars['String']['output'];
 };
+
+export type VideoStatus =
+  | 'errored'
+  | 'processing'
+  | 'ready'
+  | 'waiting_for_upload';
 
 
 
@@ -250,11 +329,15 @@ export type ResolversTypes = {
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Instructor: ResolverTypeWrapper<Instructor>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
+  Lesson: ResolverTypeWrapper<StudioLesson>;
+  LessonDetailsInput: LessonDetailsInput;
+  LessonStatus: LessonStatus;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   PublishBlocker: PublishBlocker;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   UploadField: ResolverTypeWrapper<UploadField>;
+  VideoStatus: VideoStatus;
 };
 
 /** Mapping between all available schema types and the resolvers parents */
@@ -267,6 +350,8 @@ export type ResolversParentTypes = {
   ID: Scalars['ID']['output'];
   Instructor: Instructor;
   Int: Scalars['Int']['output'];
+  Lesson: StudioLesson;
+  LessonDetailsInput: LessonDetailsInput;
   Mutation: Record<PropertyKey, never>;
   Query: Record<PropertyKey, never>;
   String: Scalars['String']['output'];
@@ -283,6 +368,7 @@ export type CourseResolvers<ContextType = any, ParentType extends ResolversParen
   instructor?: Resolver<ResolversTypes['Instructor'], ParentType, ContextType>;
   language?: Resolver<ResolversTypes['CourseLanguage'], ParentType, ContextType>;
   lessonCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  lessons?: Resolver<Array<ResolversTypes['Lesson']>, ParentType, ContextType>;
   level?: Resolver<ResolversTypes['CourseLevel'], ParentType, ContextType>;
   publishBlockers?: Resolver<Array<ResolversTypes['PublishBlocker']>, ParentType, ContextType>;
   slug?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -312,13 +398,34 @@ export type InstructorResolvers<ContextType = any, ParentType extends ResolversP
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type LessonResolvers<ContextType = any, ParentType extends ResolversParentTypes['Lesson'] = ResolversParentTypes['Lesson']> = {
+  courseId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  durationSeconds?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  hasLearners?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  isFreePreview?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  position?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  slug?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['LessonStatus'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  videoStatus?: Resolver<Maybe<ResolversTypes['VideoStatus']>, ParentType, ContextType>;
+};
+
+export type LessonStatusResolvers = { ARCHIVED: 'archived', DRAFT: 'draft', PUBLISHED: 'published' };
+
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   createCourse?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationCreateCourseArgs, 'input'>>;
   createCoverUpload?: Resolver<ResolversTypes['CoverUpload'], ParentType, ContextType, RequireFields<MutationCreateCoverUploadArgs, 'courseId' | 'input'>>;
   createInstructor?: Resolver<ResolversTypes['Instructor'], ParentType, ContextType, RequireFields<MutationCreateInstructorArgs, 'name'>>;
+  createLesson?: Resolver<ResolversTypes['Lesson'], ParentType, ContextType, RequireFields<MutationCreateLessonArgs, 'courseId' | 'input'>>;
+  deleteLesson?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationDeleteLessonArgs, 'id'>>;
+  reorderLessons?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationReorderLessonsArgs, 'courseId' | 'lessonIds'>>;
   setCourseCover?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationSetCourseCoverArgs, 'courseId' | 'key'>>;
   setCourseStatus?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationSetCourseStatusArgs, 'id' | 'status'>>;
+  setLessonStatus?: Resolver<ResolversTypes['Lesson'], ParentType, ContextType, RequireFields<MutationSetLessonStatusArgs, 'id' | 'status'>>;
   updateCourse?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationUpdateCourseArgs, 'id' | 'input'>>;
+  updateLesson?: Resolver<ResolversTypes['Lesson'], ParentType, ContextType, RequireFields<MutationUpdateLessonArgs, 'id' | 'input'>>;
 };
 
 export type PublishBlockerResolvers = { COVER: 'cover', DESCRIPTION: 'description', LESSONS: 'lessons' };
@@ -327,12 +434,15 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   instructors?: Resolver<Array<ResolversTypes['Instructor']>, ParentType, ContextType>;
   studioCourse?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<QueryStudioCourseArgs, 'id'>>;
   studioCourses?: Resolver<Array<ResolversTypes['Course']>, ParentType, ContextType>;
+  studioLesson?: Resolver<ResolversTypes['Lesson'], ParentType, ContextType, RequireFields<QueryStudioLessonArgs, 'id'>>;
 };
 
 export type UploadFieldResolvers<ContextType = any, ParentType extends ResolversParentTypes['UploadField'] = ResolversParentTypes['UploadField']> = {
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   value?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
+
+export type VideoStatusResolvers = { ERRORED: 'errored', PROCESSING: 'processing', READY: 'ready', WAITING_FOR_UPLOAD: 'waiting_for_upload' };
 
 export type Resolvers<ContextType = any> = {
   Course?: CourseResolvers<ContextType>;
@@ -343,9 +453,12 @@ export type Resolvers<ContextType = any> = {
   CourseStatus?: CourseStatusResolvers;
   CoverUpload?: CoverUploadResolvers<ContextType>;
   Instructor?: InstructorResolvers<ContextType>;
+  Lesson?: LessonResolvers<ContextType>;
+  LessonStatus?: LessonStatusResolvers;
   Mutation?: MutationResolvers<ContextType>;
   PublishBlocker?: PublishBlockerResolvers;
   Query?: QueryResolvers<ContextType>;
   UploadField?: UploadFieldResolvers<ContextType>;
+  VideoStatus?: VideoStatusResolvers;
 };
 

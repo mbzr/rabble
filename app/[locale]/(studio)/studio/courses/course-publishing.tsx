@@ -35,7 +35,6 @@ export const CoursePublishing = ({
     try {
       await setStatus({ variables: { id: course.id, status } })
     } catch (error) {
-      // The checklist already shows what's missing; this covers anything else
       setFailed(!CombinedGraphQLErrors.is(error) || status !== 'PUBLISHED')
     }
   }
