@@ -13,6 +13,7 @@ import type { Resolvers } from './generated/resolvers'
 import { coverUrl } from '../server/images'
 import {
   createLesson,
+  createVideoUpload,
   deleteLesson,
   getStudioLesson,
   listCourseLessons,
@@ -44,6 +45,7 @@ export const resolvers: Resolvers = {
     deleteLesson: (_parent, { id }) => deleteLesson(id),
     reorderLessons: (_parent, { courseId, lessonIds }) =>
       reorderLessons(courseId, lessonIds),
+    createVideoUpload: (_parent, { lessonId }) => createVideoUpload(lessonId),
   },
   Course: {
     updatedAt: (course) => course.updatedAt.toISOString(),

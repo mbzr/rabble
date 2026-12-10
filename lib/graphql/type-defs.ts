@@ -127,6 +127,13 @@ export const typeDefs = /* GraphQL */ `
     isFreePreview: Boolean!
   }
 
+  type VideoUpload {
+    "Where the browser sends the file. Mux tells us by webhook when it's ready"
+    url: String!
+    "The lesson, now waiting for the new file"
+    lesson: Lesson!
+  }
+
   type Query {
     "Courses you can edit: your own, or every course for an admin"
     studioCourses: [Course!]!
@@ -155,5 +162,6 @@ export const typeDefs = /* GraphQL */ `
     deleteLesson(id: ID!): ID!
     "Every lesson of the course, in the new order"
     reorderLessons(courseId: ID!, lessonIds: [ID!]!): Course!
+    createVideoUpload(lessonId: ID!): VideoUpload!
   }
 `

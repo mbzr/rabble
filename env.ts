@@ -17,6 +17,9 @@ const schema = z.object({
   MUX_PRIVATE_KEY: z.string().min(1),
   RABBLE_IMGIX_DOMAIN: z.string().min(1),
   RABBLE_IMGIX_SECURE_TOKEN: z.string().min(1),
+  MUX_TOKEN_ID: z.string().min(1),
+  MUX_TOKEN_SECRET: z.string().min(1),
+  MUX_WEBHOOK_SECRET: z.string().min(1),
 })
 
 const parsed = schema.safeParse(process.env)

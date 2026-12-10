@@ -39,6 +39,7 @@
     "@graphql-yoga/plugin-persisted-operations": "^4.1.1",
     "@imgix/js-core": "^3.8.0",
     "@mux/mux-player-react": "^3.14.1",
+    "@mux/mux-uploader-react": "^1.6.1",
     "@mux/ts": "^16.2.0",
     "@vercel/functions": "^3.11.1",
     "better-auth": "^1.7.15",

@@ -277,7 +277,6 @@
   },
   "LessonPublishing": {
     "title": "Publishing",
-    "video": "Video: {status}",
     "needsVideo": "Upload a video first. The lesson can be published once it's ready.",
     "hasLearners": "Learners have watched this lesson, so it can be archived but not moved back to draft or deleted.",
     "publish": "Publish",
@@ -288,5 +287,12 @@
     "deleteBody": "It's removed for good. This can't be undone.",
     "cancel": "Cancel",
     "failed": "That didn't work. Try again."
+  },
+  "LessonVideo": {
+    "title": "Video",
+    "processing": "Mux is processing the video. This page updates when it's ready.",
+    "errored": "Mux couldn't process this video. Try another file.",
+    "failed": "The upload didn't finish. Try again.",
+    "draftOnly": "Videos can only be uploaded while the lesson is a draft, so learners never lose one mid-course."
   }
 }

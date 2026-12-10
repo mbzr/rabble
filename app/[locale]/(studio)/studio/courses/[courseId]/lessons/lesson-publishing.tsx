@@ -39,7 +39,6 @@ export const LessonPublishing = ({
   const lesson = useFragment(LessonPublishingFieldsFragment, lessonRef)
   const t = useTranslations('LessonPublishing')
   const tStudio = useTranslations('Studio')
-  const tLessons = useTranslations('CourseLessons')
   const router = useRouter()
 
   // the course's lesson list and checklist change with these
@@ -91,11 +90,6 @@ export const LessonPublishing = ({
         </Badge>
       </div>
 
-      <p className="text-sm">
-        {t('video', {
-          status: tLessons(`video.${lesson.videoStatus ?? 'NONE'}`),
-        })}
-      </p>
       {lesson.status !== 'PUBLISHED' && !videoReady ? (
         <p className="text-muted-foreground text-sm">{t('needsVideo')}</p>
       ) : null}

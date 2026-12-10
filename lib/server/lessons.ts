@@ -1,5 +1,10 @@
 import 'server-only'
-import { type PlaybackTokens, signPlaybackTokens } from './mux'
+import {
+  createDirectUpload,
+  deleteAsset,
+  type PlaybackTokens,
+  signPlaybackTokens,
+} from './mux'
 import { type CurrentUser, getCurrentUser, requireUser } from './current-user'
 import { db } from '@/db'
 import { courses } from '@/db/schema/courses'
@@ -13,6 +18,7 @@ import { isUniqueViolation, parseOrThrow } from './validation'
 import { lessonDetailsSchema, type LessonStatus } from '../schemas/course'
 import { NotFoundError, ValidationError } from './errors'
 import { z } from 'zod'
+import { findOwnedAssetId } from './videos'
 
 export const COMPLETE_AT = 0.9 // 90% of time watched
 
@@ -247,6 +253,8 @@ export const deleteLesson = async (lessonId: string) => {
   if (lesson.progressCount > 0)
     throw new ValidationError({ status: 'has_learners' })
 
+  const assetId = await findOwnedAssetId(lessonId)
+
   await db.transaction(async (tx) => {
     await tx.delete(lessons).where(eq(lessons.id, lessonId))
     await tx
@@ -259,6 +267,8 @@ export const deleteLesson = async (lessonId: string) => {
         ),
       )
   })
+
+  if (assetId) await deleteAsset(assetId)
 
   return lessonId
 }
@@ -286,4 +296,38 @@ export const reorderLessons = async (courseId: string, lessonIds: string[]) => {
 
   if (course.status === 'published') refreshPublicCourse(courseId)
   return loadEditableCourse(currentUser, courseId)
+}
+
+// A new upload for the lesson's video. Drafts only, so learners never lose a video mid-course
+export const createVideoUpload = async (lessonId: string) => {
+  const currentUser = await requireUser()
+  const { lesson } = await loadEditableLesson(currentUser, lessonId)
+  if (lesson.status !== 'draft') throw new ValidationError({ video: 'locked' })
+
+  const replacedAssetId = await findOwnedAssetId(lessonId)
+  const upload = await createDirectUpload()
+
+  await db
+    .insert(videos)
+    .values({ lessonId, muxUploadId: upload.id })
+    .onConflictDoUpdate({
+      target: videos.lessonId,
+      set: {
+        muxUploadId: upload.id,
+        muxAssetId: null,
+        muxPlaybackId: null,
+        status: 'waiting_for_upload',
+        durationSeconds: null,
+        aspectRatio: null,
+        captionsStatus: 'none',
+        captionTrackId: null,
+        errorMessage: null,
+        isSample: false,
+      },
+    })
+
+  // only once the new upload is saved, so a failure never leaves the lesson pointing at nothing
+  if (replacedAssetId) await deleteAsset(replacedAssetId)
+
+  return { url: upload.url, lesson: await getStudioLesson(lessonId) }
 }

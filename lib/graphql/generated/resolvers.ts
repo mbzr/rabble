@@ -3,6 +3,7 @@ import type { StudioCourse } from '@/lib/server/courses';
 import type { StudioLesson } from '@/lib/server/lessons';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
+export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -129,6 +130,7 @@ export type Mutation = {
   /** An instructor without an account. Admins only */
   createInstructor: Instructor;
   createLesson: Lesson;
+  createVideoUpload: VideoUpload;
   /** Returns the deleted lesson's id */
   deleteLesson: Scalars['ID']['output'];
   /** Every lesson of the course, in the new order */
@@ -162,6 +164,11 @@ export type MutationCreateInstructorArgs = {
 export type MutationCreateLessonArgs = {
   courseId: Scalars['ID']['input'];
   input: LessonDetailsInput;
+};
+
+
+export type MutationCreateVideoUploadArgs = {
+  lessonId: Scalars['ID']['input'];
 };
 
 
@@ -242,6 +249,14 @@ export type VideoStatus =
   | 'processing'
   | 'ready'
   | 'waiting_for_upload';
+
+export type VideoUpload = {
+  __typename?: 'VideoUpload';
+  /** The lesson, now waiting for the new file */
+  lesson: Lesson;
+  /** Where the browser sends the file. Mux tells us by webhook when it's ready */
+  url: Scalars['String']['output'];
+};
 
 
 
@@ -338,6 +353,7 @@ export type ResolversTypes = {
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   UploadField: ResolverTypeWrapper<UploadField>;
   VideoStatus: VideoStatus;
+  VideoUpload: ResolverTypeWrapper<Omit<VideoUpload, 'lesson'> & { lesson: ResolversTypes['Lesson'] }>;
 };
 
 /** Mapping between all available schema types and the resolvers parents */
@@ -356,6 +372,7 @@ export type ResolversParentTypes = {
   Query: Record<PropertyKey, never>;
   String: Scalars['String']['output'];
   UploadField: UploadField;
+  VideoUpload: Omit<VideoUpload, 'lesson'> & { lesson: ResolversParentTypes['Lesson'] };
 };
 
 export type CourseResolvers<ContextType = any, ParentType extends ResolversParentTypes['Course'] = ResolversParentTypes['Course']> = {
@@ -419,6 +436,7 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   createCoverUpload?: Resolver<ResolversTypes['CoverUpload'], ParentType, ContextType, RequireFields<MutationCreateCoverUploadArgs, 'courseId' | 'input'>>;
   createInstructor?: Resolver<ResolversTypes['Instructor'], ParentType, ContextType, RequireFields<MutationCreateInstructorArgs, 'name'>>;
   createLesson?: Resolver<ResolversTypes['Lesson'], ParentType, ContextType, RequireFields<MutationCreateLessonArgs, 'courseId' | 'input'>>;
+  createVideoUpload?: Resolver<ResolversTypes['VideoUpload'], ParentType, ContextType, RequireFields<MutationCreateVideoUploadArgs, 'lessonId'>>;
   deleteLesson?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationDeleteLessonArgs, 'id'>>;
   reorderLessons?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationReorderLessonsArgs, 'courseId' | 'lessonIds'>>;
   setCourseCover?: Resolver<ResolversTypes['Course'], ParentType, ContextType, RequireFields<MutationSetCourseCoverArgs, 'courseId' | 'key'>>;
@@ -444,6 +462,11 @@ export type UploadFieldResolvers<ContextType = any, ParentType extends Resolvers
 
 export type VideoStatusResolvers = { ERRORED: 'errored', PROCESSING: 'processing', READY: 'ready', WAITING_FOR_UPLOAD: 'waiting_for_upload' };
 
+export type VideoUploadResolvers<ContextType = any, ParentType extends ResolversParentTypes['VideoUpload'] = ResolversParentTypes['VideoUpload']> = {
+  lesson?: Resolver<ResolversTypes['Lesson'], ParentType, ContextType>;
+  url?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
 export type Resolvers<ContextType = any> = {
   Course?: CourseResolvers<ContextType>;
   CourseAccess?: CourseAccessResolvers;
@@ -460,5 +483,6 @@ export type Resolvers<ContextType = any> = {
   Query?: QueryResolvers<ContextType>;
   UploadField?: UploadFieldResolvers<ContextType>;
   VideoStatus?: VideoStatusResolvers;
+  VideoUpload?: VideoUploadResolvers<ContextType>;
 };
 

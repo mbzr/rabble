@@ -40,6 +40,9 @@ jobs:
       EMAIL_FROM: Rabble <ci@example.com>
       MUX_SIGNING_KEY: ci-placeholder
       MUX_PRIVATE_KEY: ci-placeholder
+      MUX_TOKEN_ID: ci-placeholder
+      MUX_TOKEN_SECRET: ci-placeholder
+      MUX_WEBHOOK_SECRET: ci-placeholder
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

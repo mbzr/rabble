@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { LessonEditorQuery } from '@/app/[locale]/(studio)/studio/queries'
 import { LessonForm } from './lesson-form'
 import { LessonPublishing } from './lesson-publishing'
+import { LessonVideo } from './lesson-video'
 
 interface LessonEditorProps {
   lessonId: string
@@ -35,6 +36,7 @@ export const LessonEditor = ({ lessonId }: LessonEditorProps) => {
   return (
     <div className="flex flex-col gap-8">
       <LessonForm courseId={courseId} lesson={data.studioLesson} />
+      <LessonVideo lesson={data.studioLesson} />
       <LessonPublishing courseId={courseId} lesson={data.studioLesson} />
     </div>
   )

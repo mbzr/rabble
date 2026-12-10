@@ -190,6 +190,7 @@ export const LessonEditorQuery = graphql(`
       courseId
       ...LessonEditorFields
       ...LessonPublishingFields
+      ...LessonVideoFields
     }
   }
 `)
@@ -234,6 +235,41 @@ export const ReorderLessonsMutation = graphql(`
     reorderLessons(courseId: $courseId, lessonIds: $lessonIds) {
       id
       ...CourseLessonsFields
+    }
+  }
+`)
+
+export const LessonVideoFieldsFragment = graphql(`
+  fragment LessonVideoFields on Lesson {
+    id
+    status
+    videoStatus
+    durationSeconds
+  }
+`)
+
+// asked again every few seconds while Mux is working. LessonRow keeps the course's list current too
+export const LessonVideoStatusQuery = graphql(`
+  query LessonVideoStatus($id: ID!) {
+    studioLesson(id: $id) {
+      id
+      ...LessonVideoFields
+      ...LessonPublishingFields
+      ...LessonRow
+    }
+  }
+`)
+
+export const CreateVideoUploadMutation = graphql(`
+  mutation CreateVideoUpload($lessonId: ID!) {
+    createVideoUpload(lessonId: $lessonId) {
+      url
+      lesson {
+        id
+        ...LessonVideoFields
+        ...LessonPublishingFields
+        ...LessonRow
+      }
     }
   }
 `)
